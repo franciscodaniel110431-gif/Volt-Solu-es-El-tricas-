@@ -1,23 +1,176 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VOLT Soluções Elétricas</title>
 <style>
-body{font-family:Arial;background:#101820;color:white;text-align:center;margin:0;padding:30px}
-h1{color:#ffc400;font-size:32px}
-.card{background:#202d38;padding:20px;margin:15px auto;border-radius:12px;max-width:400px}
-button{background:#ffc400;border:0;padding:14px;border-radius:8px;font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#192941;padding:24px;text-align:center;border-bottom:4px solid #f5b400}
+.logo{font-size:34px;font-weight:bold;color:#f5b400}
+header p{margin:6px;color:#ddd}
+main{max-width:700px;margin:auto;padding:16px}
+h2{color:#f5b400}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:9px;padding:14px;background:#f5b400;color:#172033;font-weight:bold;font-size:15px}
+.menu button{min-height:85px}
+section{display:none;background:#1b2b43;padding:16px;margin-top:18px;border-radius:12px}
+section.active{display:block}
+input,textarea{width:100%;padding:13px;margin:7px 0 14px;border:0;border-radius:7px;font-size:16px}
+.item{background:#30415a;padding:12px;margin:8px 0;border-radius:8px}
+.back{background:#64748b;color:white;margin-top:12px}
+footer{text-align:center;padding:25px;color:#aaa}
 </style>
 </head>
 <body>
-<h1>⚡ VOLT</h1>
-<h2>Soluções Elétricas</h2>
-<div class="card">
-<h3>Bem-vindo!</h3>
-<p>Solicite serviços elétricos com segurança e praticidade.</p>
-<button onclick="alert('Em breve!')">Solicitar serviço</button>
+<header>
+<div class="logo">⚡ VOLT</div>
+<p>SOLUÇÕES ELÉTRICAS</p>
+<p>Qualidade, confiança e segurança</p>
+</header>
+<main>
+<h2>Painel principal</h2>
+<div class="menu">
+<button onclick="abrir('clientes')">👥<br>CLIENTES</button>
+<button onclick="abrir('servicos')">🔧<br>SERVIÇOS</button>
+<button onclick="abrir('orcamentos')">📋<br>ORÇAMENTOS</button>
+<button onclick="abrir('materiais')">📦<br>MATERIAIS</button>
+<button onclick="abrir('pedidos')">📝<br>PEDIDOS</button>
+<button onclick="abrir('admin')">⚙️<br>ADMINISTRAÇÃO</button>
 </div>
+
+<section id="clientes">
+<h2>Cadastro de clientes</h2>
+<input id="cnome" placeholder="Nome do cliente">
+<input id="ctel" placeholder="Telefone">
+<input id="cend" placeholder="Endereço">
+<button onclick="salvar('clientes',['cnome','ctel','cend'])">Salvar cliente</button>
+<div id="lclientes"></div>
+<button class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="servicos">
+<h2>Cadastro de serviços</h2>
+<input id="snome" placeholder="Nome do serviço">
+<input id="spreco" type="number" step="0.01" placeholder="Preço estimado R$">
+<button onclick="salvar('servicos',['snome','spreco'])">Salvar serviço</button>
+<div id="lservicos"></div>
+<button class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="orcamentos">
+<h2>Novo orçamento</h2>
+<input id="ocliente" placeholder="Nome do cliente">
+<input id="odescricao" placeholder="Descrição do serviço">
+<input id="omao" type="number" step="0.01" placeholder="Mão de obra R$">
+<input id="omaterial" type="number" step="0.01" placeholder="Materiais R$">
+<input id="odeslocamento" type="number" step="0.01" placeholder="Deslocamento R$">
+<input id="odesconto" type="number" step="0.01" placeholder="Desconto R$">
+<button onclick="orcamento()">Calcular orçamento</button>
+<div id="resultado"></div>
+<div id="lorcamentos"></div>
+<button class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="materiais">
+<h2>Cadastro de materiais</h2>
+<input id="mnome" placeholder="Nome do material">
+<input id="mpreco" type="number" step="0.01" placeholder="Preço R$">
+<input id="mestoque" type="number" placeholder="Quantidade">
+<button onclick="salvar('materiais',['mnome','mpreco','mestoque'])">Salvar material</button>
+<div id="lmateriais"></div>
+<button class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="pedidos">
+<h2>Pedidos de serviços</h2>
+<p>Área de acompanhamento dos pedidos dos clientes.</p>
+<p>A conexão com o Supabase será configurada na próxima etapa.</p>
+<button class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="admin">
+<h2>Administração VOLT</h2>
+<p>Gerenciamento do aplicativo.</p>
+<p>Os preços são estimados e sujeitos à confirmação.</p>
+<p>VOLT Soluções Elétricas © 2026</p>
+<button class="back" onclick="inicio()">Voltar</button>
+</section>
+</main>
+<footer>⚡ VOLT Soluções Elétricas</footer>
+
+<script>
+function ler(tipo){
+return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');
+}
+function gravar(tipo,dados){
+localStorage.setItem('volt_'+tipo,JSON.stringify(dados));
+}
+function abrir(id){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+atualizar();
+}
+function inicio(){
+document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+}
+function escapar(v){
+return String(v).replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
+}
+function salvar(tipo,ids){
+let valores=ids.map(id=>document.getElementById(id).value.trim());
+if(valores.some(v=>!v)){
+alert('Preencha todos os campos.');
+return;
+}
+let lista=ler(tipo);
+lista.push(valores);
+gravar(tipo,lista);
+ids.forEach(id=>document.getElementById(id).value='');
+alert('Cadastro salvo com sucesso!');
+atualizar();
+}
+function mostrar(tipo,id){
+let lista=ler(tipo);
+document.getElementById(id).innerHTML=lista.map(item=>
+'<div class="item">'+item.map(escapar).join(' — ')+'</div>'
+).join('');
+}
+function atualizar(){
+mostrar('clientes','lclientes');
+mostrar('servicos','lservicos');
+mostrar('materiais','lmateriais');
+mostrar('orcamentos','lorcamentos');
+}
+function orcamento(){
+let cliente=document.getElementById('ocliente').value.trim();
+let descricao=document.getElementById('odescricao').value.trim();
+let mao=Number(document.getElementById('omao').value)||0;
+let material=Number(document.getElementById('omaterial').value)||0;
+let deslocamento=Number(document.getElementById('odeslocamento').value)||0;
+let desconto=Number(document.getElementById('odesconto').value)||0;
+if(!cliente||!descricao){
+alert('Informe o cliente e o serviço.');
+return;
+}
+let total=mao+material+deslocamento-desconto;
+if(total<0){
+alert('O desconto não pode ser maior que o subtotal.');
+return;
+}
+let item=[cliente,descricao,mao,material,deslocamento,desconto,total];
+let lista=ler('orcamentos');
+lista.push(item);
+gravar('orcamentos',lista);
+document.getElementById('resultado').innerHTML=
+'<div class="item"><h2>Total: R$ '+total.toFixed(2).replace('.',',')+'</h2>Orçamento salvo!</div>';
+['ocliente','odescricao','omao','omaterial','odeslocamento','odesconto'].forEach(id=>document.getElementById(id).value='');
+atualizar();
+}
+</script>
 </body>
 </html>
