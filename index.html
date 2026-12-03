@@ -115,11 +115,18 @@ footer{text-align:center;padding:25px;color:#aaa}
 function ler(tipo){
 return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');
 }
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 function gravar(tipo,dados){
 localStorage.setItem('volt_'+tipo,JSON.stringify(dados));
 }
+const SUPABASE_URL = 'https://znulwidepkvxtspfwpaz.supabase.co';
 
+const SUPABASE_KEY = 'SUA_CHAVE_PUBLICA_AQUI';
+
+const supabase = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
 function abrir(id){
 document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
 document.getElementById(id).classList.add('active');
