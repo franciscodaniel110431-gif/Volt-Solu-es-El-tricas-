@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>VOLT Soluções Elétricas</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
@@ -14,17 +15,20 @@ header p{margin:6px;color:#ddd}
 main{max-width:700px;margin:auto;padding:16px}
 h2{color:#f5b400}
 .menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-button{border:0;border-radius:9px;padding:14px;background:#f5b400;color:#172033;font-weight:bold;font-size:15px}
+button{border:0;border-radius:9px;padding:14px;background:#f5b400;color:#172033;font-weight:bold;font-size:15px;cursor:pointer}
 .menu button{min-height:85px}
 section{display:none;background:#1b2b43;padding:16px;margin-top:18px;border-radius:12px}
 section.active{display:block}
 input,textarea{width:100%;padding:13px;margin:7px 0 14px;border:0;border-radius:7px;font-size:16px}
-.item{background:#30415a;padding:12px;margin:8px 0;border-radius:8px}
+.item{background:#30415a;padding:12px;margin:8px 0;border-radius:8px;overflow-wrap:anywhere}
 .back{background:#64748b;color:white;margin-top:12px}
+.status{padding:12px;background:#30415a;border-radius:8px;margin:12px 0}
 footer{text-align:center;padding:25px;color:#aaa}
+.hidden{display:none}
 </style>
 </head>
 <body>
+
 <header>
 <div class="logo">⚡ VOLT</div>
 <p>SOLUÇÕES ELÉTRICAS</p>
@@ -34,6 +38,24 @@ footer{text-align:center;padding:25px;color:#aaa}
 <main>
 <h2>Painel principal</h2>
 
+<div id="autenticacao" class="status">
+<h2>Acesso ao VOLT</h2>
+<p>Entre com sua conta ou crie uma conta para acessar os cadastros.</p>
+
+<input id="loginEmail" type="email" placeholder="Seu e-mail">
+<input id="loginSenha" type="password" placeholder="Sua senha">
+
+<button onclick="entrar()">Entrar</button>
+<button onclick="cadastrarConta()" style="background:#64748b;color:white">Criar conta</button>
+<p id="mensagemLogin"></p>
+</div>
+
+<div id="areaApp" class="hidden">
+<div class="status">
+<span id="usuarioAtual"></span>
+<button onclick="sair()" style="float:right;background:#64748b;color:white">Sair</button>
+</div>
+
 <div class="menu">
 <button onclick="abrir('clientes')">👥<br>CLIENTES</button>
 <button onclick="abrir('servicos')">🔧<br>SERVIÇOS</button>
@@ -42,21 +64,16 @@ footer{text-align:center;padding:25px;color:#aaa}
 <button onclick="abrir('pedidos')">📝<br>PEDIDOS</button>
 <button onclick="abrir('admin')">⚙️<br>ADMINISTRAÇÃO</button>
 </div>
+</div>
 
 <section id="clientes">
 <h2>Cadastro de clientes</h2>
-
 <input id="cnome" placeholder="Nome do cliente">
 <input id="ctel" type="tel" placeholder="Telefone">
 <input id="cend" placeholder="Endereço">
-
-<!-- NOVO CAMPO DE E-MAIL -->
 <input id="cemail" type="email" placeholder="E-mail do cliente (opcional)">
-
 <button onclick="salvarCliente()">Salvar cliente</button>
-
 <div id="lclientes"></div>
-
 <button class="back" onclick="inicio()">Voltar</button>
 </section>
 
@@ -95,8 +112,7 @@ footer{text-align:center;padding:25px;color:#aaa}
 
 <section id="pedidos">
 <h2>Pedidos de serviços</h2>
-<p>Área de acompanhamento dos pedidos dos clientes.</p>
-<p>A conexão com o Supabase será configurada na próxima etapa.</p>
+<p>A área de pedidos ainda precisa ser integrada ao banco de dados.</p>
 <button class="back" onclick="inicio()">Voltar</button>
 </section>
 
@@ -107,153 +123,325 @@ footer{text-align:center;padding:25px;color:#aaa}
 <p>VOLT Soluções Elétricas © 2026</p>
 <button class="back" onclick="inicio()">Voltar</button>
 </section>
+
 </main>
 
 <footer>⚡ VOLT Soluções Elétricas</footer>
 
 <script>
-function ler(tipo){
-return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');
-}
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-function gravar(tipo,dados){
-localStorage.setItem('volt_'+tipo,JSON.stringify(dados));
-}
 const SUPABASE_URL = 'https://znulwidepkvxtspfwpaz.supabase.co';
-
-const SUPABASE_KEY = 'SUA_CHAVE_PUBLICA_AQUI';
+const SUPABASE_KEY = 'sb_publishable_GjQLndpju28ejphZsFKPDQ_5sxEHfuV';
 
 const supabase = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
+let usuario = null;
+
+function mensagem(texto){
+  document.getElementById('mensagemLogin').textContent = texto;
+}
+
+async function entrar(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const senha = document.getElementById('loginSenha').value;
+
+  if(!email || !senha){
+    mensagem('Informe seu e-mail e sua senha.');
+    return;
+  }
+
+  mensagem('Verificando acesso...');
+
+  const {data,error} = await supabase.auth.signInWithPassword({
+    email: email,
+    password: senha
+  });
+
+  if(error){
+    mensagem('Erro ao entrar: ' + error.message);
+    return;
+  }
+
+  usuario = data.user;
+  mostrarApp();
+}
+
+async function cadastrarConta(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const senha = document.getElementById('loginSenha').value;
+
+  if(!email || !senha){
+    mensagem('Informe e-mail e senha para criar a conta.');
+    return;
+  }
+
+  if(senha.length < 6){
+    mensagem('A senha precisa ter pelo menos 6 caracteres.');
+    return;
+  }
+
+  mensagem('Criando sua conta...');
+
+  const {data,error} = await supabase.auth.signUp({
+    email: email,
+    password: senha
+  });
+
+  if(error){
+    mensagem('Erro ao criar conta: ' + error.message);
+    return;
+  }
+
+  if(data.session){
+    usuario = data.user;
+    mostrarApp();
+  }else{
+    mensagem('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre no VOLT.');
+  }
+}
+
+function mostrarApp(){
+  document.getElementById('autenticacao').classList.add('hidden');
+  document.getElementById('areaApp').classList.remove('hidden');
+  document.getElementById('usuarioAtual').textContent =
+    'Conectado: ' + (usuario.email || 'Usuário');
+  inicio();
+}
+
+async function sair(){
+  const {error} = await supabase.auth.signOut();
+
+  if(error){
+    alert('Não foi possível sair: ' + error.message);
+    return;
+  }
+
+  usuario = null;
+  document.getElementById('areaApp').classList.add('hidden');
+  document.getElementById('autenticacao').classList.remove('hidden');
+  inicio();
+}
+
+async function verificarSessao(){
+  const {data,error} = await supabase.auth.getSession();
+
+  if(error){
+    mensagem('Erro ao verificar sessão: ' + error.message);
+    return;
+  }
+
+  if(data.session){
+    usuario = data.session.user;
+    mostrarApp();
+  }
+}
+
 function abrir(id){
-document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-atualizar();
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+
+  if(id === 'clientes') carregarClientes();
+  if(id === 'servicos') mostrar('servicos','lservicos');
+  if(id === 'materiais') mostrar('materiais','lmateriais');
+  if(id === 'orcamentos') mostrar('orcamentos','lorcamentos');
 }
 
 function inicio(){
-document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
 }
 
 function escapar(v){
-return String(v??'').replace(/[&<>"']/g,c=>({
-'&':'&amp;',
-'<':'&lt;',
-'>':'&gt;',
-'"':'&quot;',
-"'":'&#39;'
-}[c]));
+  return String(v ?? '').replace(/[&<>"']/g,c=>({
+    '&':'&amp;',
+    '<':'&lt;',
+    '>':'&gt;',
+    '"':'&quot;',
+    "'":'&#39;'
+  }[c]));
 }
 
-/* NOVO: salvar cliente com e-mail */
-function salvarCliente(){
-let nome=document.getElementById('cnome').value.trim();
-let telefone=document.getElementById('ctel').value.trim();
-let endereco=document.getElementById('cend').value.trim();
-let email=document.getElementById('cemail').value.trim();
+/* CLIENTES: grava e consulta no Supabase */
 
-if(!nome||!telefone||!endereco){
-alert('Preencha o nome, telefone e endereço.');
-return;
+async function salvarCliente(){
+  if(!usuario){
+    alert('Entre na sua conta primeiro.');
+    return;
+  }
+
+  const nome = document.getElementById('cnome').value.trim();
+  const telefone = document.getElementById('ctel').value.trim();
+  const endereco = document.getElementById('cend').value.trim();
+  const email = document.getElementById('cemail').value.trim();
+
+  if(!nome || !telefone || !endereco){
+    alert('Preencha nome, telefone e endereço.');
+    return;
+  }
+
+  if(email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
+    alert('Digite um e-mail válido.');
+    return;
+  }
+
+  const cliente = {
+    user_id: usuario.id,
+    nome: nome,
+    telefone: telefone,
+    email: email || null,
+    'endereço': endereco
+  };
+
+  const {error} = await supabase
+    .from('clientes')
+    .insert([cliente]);
+
+  if(error){
+    alert('Erro ao salvar cliente: ' + error.message);
+    return;
+  }
+
+  alert('Cliente salvo no Supabase com sucesso!');
+
+  ['cnome','ctel','cend','cemail'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+
+  await carregarClientes();
 }
 
-if(email){
-let emailValido=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-if(!emailValido){
-alert('Digite um e-mail válido.');
-return;
+async function carregarClientes(){
+  if(!usuario) return;
+
+  const lista = document.getElementById('lclientes');
+  lista.textContent = 'Carregando clientes...';
+
+  const {data,error} = await supabase
+    .from('clientes')
+    .select('id,nome,telefone,email,endereço')
+    .order('id',{ascending:false});
+
+  if(error){
+    lista.textContent = 'Erro ao carregar clientes: ' + error.message;
+    return;
+  }
+
+  if(!data || data.length === 0){
+    lista.textContent = 'Nenhum cliente cadastrado ainda.';
+    return;
+  }
+
+  lista.innerHTML = data.map(c=>
+    '<div class="item"><strong>' + escapar(c.nome) +
+    '</strong><br>Telefone: ' + escapar(c.telefone) +
+    '<br>E-mail: ' + escapar(c.email || 'Não informado') +
+    '<br>Endereço: ' + escapar(c['endereço']) +
+    '</div>'
+  ).join('');
 }
+
+/* OUTROS CADASTROS: permanecem locais nesta etapa */
+
+function ler(tipo){
+  return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');
 }
 
-let lista=ler('clientes');
-
-/* Mantém os dados antigos na mesma ordem:
-   nome, telefone, endereço.
-   O e-mail é acrescentado no final. */
-lista.push([nome,telefone,endereco,email]);
-
-gravar('clientes',lista);
-
-['cnome','ctel','cend','cemail'].forEach(id=>{
-document.getElementById(id).value='';
-});
-
-alert('Cliente salvo com sucesso!');
-atualizar();
+function gravar(tipo,dados){
+  localStorage.setItem('volt_'+tipo,JSON.stringify(dados));
 }
 
-/* Salvar serviços, materiais e demais cadastros */
 function salvar(tipo,ids){
-let valores=ids.map(id=>document.getElementById(id).value.trim());
+  const valores = ids.map(id=>
+    document.getElementById(id).value.trim()
+  );
 
-if(valores.some(v=>!v)){
-alert('Preencha todos os campos.');
-return;
-}
+  if(valores.some(v=>!v)){
+    alert('Preencha todos os campos.');
+    return;
+  }
 
-let lista=ler(tipo);
-lista.push(valores);
-gravar(tipo,lista);
+  const lista = ler(tipo);
+  lista.push(valores);
+  gravar(tipo,lista);
 
-ids.forEach(id=>document.getElementById(id).value='');
+  ids.forEach(id=>document.getElementById(id).value='');
 
-alert('Cadastro salvo com sucesso!');
-atualizar();
+  alert('Cadastro salvo neste aparelho.');
+  atualizar();
 }
 
 function mostrar(tipo,id){
-let lista=ler(tipo);
+  const lista = ler(tipo);
 
-document.getElementById(id).innerHTML=lista.map(item=>
-'<div class="item">'+item.map(escapar).join(' — ')+'</div>'
-).join('');
+  document.getElementById(id).innerHTML = lista.map(item=>
+    '<div class="item">' +
+    item.map(escapar).join(' — ') +
+    '</div>'
+  ).join('');
 }
 
 function atualizar(){
-mostrar('clientes','lclientes');
-mostrar('servicos','lservicos');
-mostrar('materiais','lmateriais');
-mostrar('orcamentos','lorcamentos');
+  mostrar('servicos','lservicos');
+  mostrar('materiais','lmateriais');
+  mostrar('orcamentos','lorcamentos');
 }
 
 function orcamento(){
-let cliente=document.getElementById('ocliente').value.trim();
-let descricao=document.getElementById('odescricao').value.trim();
+  const cliente = document.getElementById('ocliente').value.trim();
+  const descricao = document.getElementById('odescricao').value.trim();
 
-let mao=Number(document.getElementById('omao').value)||0;
-let material=Number(document.getElementById('omaterial').value)||0;
-let deslocamento=Number(document.getElementById('odeslocamento').value)||0;
-let desconto=Number(document.getElementById('odesconto').value)||0;
+  const mao = Number(document.getElementById('omao').value)||0;
+  const material = Number(document.getElementById('omaterial').value)||0;
+  const deslocamento = Number(document.getElementById('odeslocamento').value)||0;
+  const desconto = Number(document.getElementById('odesconto').value)||0;
 
-if(!cliente||!descricao){
-alert('Informe o cliente e o serviço.');
-return;
+  if(!cliente || !descricao){
+    alert('Informe o cliente e o serviço.');
+    return;
+  }
+
+  const total = mao + material + deslocamento - desconto;
+
+  if(total < 0){
+    alert('O desconto não pode ser maior que o subtotal.');
+    return;
+  }
+
+  const item = [
+    cliente,descricao,mao,material,deslocamento,desconto,total
+  ];
+
+  const lista = ler('orcamentos');
+  lista.push(item);
+  gravar('orcamentos',lista);
+
+  document.getElementById('resultado').innerHTML =
+    '<div class="item"><h2>Total: R$ ' +
+    total.toFixed(2).replace('.',',') +
+    '</h2>Orçamento salvo neste aparelho.</div>';
+
+  ['ocliente','odescricao','omao','omaterial',
+   'odeslocamento','odesconto'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+
+  atualizar();
 }
 
-let total=mao+material+deslocamento-desconto;
-
-if(total<0){
-alert('O desconto não pode ser maior que o subtotal.');
-return;
-}
-
-let item=[cliente,descricao,mao,material,deslocamento,desconto,total];
-
-let lista=ler('orcamentos');
-lista.push(item);
-gravar('orcamentos',lista);
-
-document.getElementById('resultado').innerHTML=
-'<div class="item"><h2>Total: R$ '+total.toFixed(2).replace('.',',')+'</h2>Orçamento salvo!</div>';
-
-['ocliente','odescricao','omao','omaterial','odeslocamento','odesconto'].forEach(id=>{
-document.getElementById(id).value='';
+supabase.auth.onAuthStateChange((event,session)=>{
+  if(session && session.user){
+    usuario = session.user;
+    mostrarApp();
+  }else if(event === 'SIGNED_OUT'){
+    usuario = null;
+    document.getElementById('areaApp').classList.add('hidden');
+    document.getElementById('autenticacao').classList.remove('hidden');
+    inicio();
+  }
 });
 
-atualizar();
-}
+verificarSessao();
 </script>
 </body>
 </html>
