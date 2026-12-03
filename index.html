@@ -30,8 +30,10 @@ footer{text-align:center;padding:25px;color:#aaa}
 <p>SOLUÇÕES ELÉTRICAS</p>
 <p>Qualidade, confiança e segurança</p>
 </header>
+
 <main>
 <h2>Painel principal</h2>
+
 <div class="menu">
 <button onclick="abrir('clientes')">👥<br>CLIENTES</button>
 <button onclick="abrir('servicos')">🔧<br>SERVIÇOS</button>
@@ -43,11 +45,18 @@ footer{text-align:center;padding:25px;color:#aaa}
 
 <section id="clientes">
 <h2>Cadastro de clientes</h2>
+
 <input id="cnome" placeholder="Nome do cliente">
-<input id="ctel" placeholder="Telefone">
+<input id="ctel" type="tel" placeholder="Telefone">
 <input id="cend" placeholder="Endereço">
-<button onclick="salvar('clientes',['cnome','ctel','cend'])">Salvar cliente</button>
+
+<!-- NOVO CAMPO DE E-MAIL -->
+<input id="cemail" type="email" placeholder="E-mail do cliente (opcional)">
+
+<button onclick="salvarCliente()">Salvar cliente</button>
+
 <div id="lclientes"></div>
+
 <button class="back" onclick="inicio()">Voltar</button>
 </section>
 
@@ -99,76 +108,143 @@ footer{text-align:center;padding:25px;color:#aaa}
 <button class="back" onclick="inicio()">Voltar</button>
 </section>
 </main>
+
 <footer>⚡ VOLT Soluções Elétricas</footer>
 
 <script>
 function ler(tipo){
 return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');
 }
+
 function gravar(tipo,dados){
 localStorage.setItem('volt_'+tipo,JSON.stringify(dados));
 }
+
 function abrir(id){
 document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
 document.getElementById(id).classList.add('active');
 atualizar();
 }
+
 function inicio(){
 document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
 }
+
 function escapar(v){
-return String(v).replace(/[&<>"']/g,c=>({
-'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+return String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;',
+'<':'&lt;',
+'>':'&gt;',
+'"':'&quot;',
+"'":'&#39;'
 }[c]));
 }
+
+/* NOVO: salvar cliente com e-mail */
+function salvarCliente(){
+let nome=document.getElementById('cnome').value.trim();
+let telefone=document.getElementById('ctel').value.trim();
+let endereco=document.getElementById('cend').value.trim();
+let email=document.getElementById('cemail').value.trim();
+
+if(!nome||!telefone||!endereco){
+alert('Preencha o nome, telefone e endereço.');
+return;
+}
+
+if(email){
+let emailValido=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+if(!emailValido){
+alert('Digite um e-mail válido.');
+return;
+}
+}
+
+let lista=ler('clientes');
+
+/* Mantém os dados antigos na mesma ordem:
+   nome, telefone, endereço.
+   O e-mail é acrescentado no final. */
+lista.push([nome,telefone,endereco,email]);
+
+gravar('clientes',lista);
+
+['cnome','ctel','cend','cemail'].forEach(id=>{
+document.getElementById(id).value='';
+});
+
+alert('Cliente salvo com sucesso!');
+atualizar();
+}
+
+/* Salvar serviços, materiais e demais cadastros */
 function salvar(tipo,ids){
 let valores=ids.map(id=>document.getElementById(id).value.trim());
+
 if(valores.some(v=>!v)){
 alert('Preencha todos os campos.');
 return;
 }
+
 let lista=ler(tipo);
 lista.push(valores);
 gravar(tipo,lista);
+
 ids.forEach(id=>document.getElementById(id).value='');
+
 alert('Cadastro salvo com sucesso!');
 atualizar();
 }
+
 function mostrar(tipo,id){
 let lista=ler(tipo);
+
 document.getElementById(id).innerHTML=lista.map(item=>
 '<div class="item">'+item.map(escapar).join(' — ')+'</div>'
 ).join('');
 }
+
 function atualizar(){
 mostrar('clientes','lclientes');
 mostrar('servicos','lservicos');
 mostrar('materiais','lmateriais');
 mostrar('orcamentos','lorcamentos');
 }
+
 function orcamento(){
 let cliente=document.getElementById('ocliente').value.trim();
 let descricao=document.getElementById('odescricao').value.trim();
+
 let mao=Number(document.getElementById('omao').value)||0;
 let material=Number(document.getElementById('omaterial').value)||0;
 let deslocamento=Number(document.getElementById('odeslocamento').value)||0;
 let desconto=Number(document.getElementById('odesconto').value)||0;
+
 if(!cliente||!descricao){
 alert('Informe o cliente e o serviço.');
 return;
 }
+
 let total=mao+material+deslocamento-desconto;
+
 if(total<0){
 alert('O desconto não pode ser maior que o subtotal.');
 return;
 }
+
 let item=[cliente,descricao,mao,material,deslocamento,desconto,total];
+
 let lista=ler('orcamentos');
 lista.push(item);
 gravar('orcamentos',lista);
+
 document.getElementById('resultado').innerHTML=
 '<div class="item"><h2>Total: R$ '+total.toFixed(2).replace('.',',')+'</h2>Orçamento salvo!</div>';
-['ocliente','odescricao','omao','omaterial','odeslocamento','odesconto'].forEach(id=>document.getElementById(id).value='');
+
+['ocliente','odescricao','omao','omaterial','odeslocamento','odesconto'].forEach(id=>{
+document.getElementById(id).value='';
+});
+
 atualizar();
 }
 </script>
