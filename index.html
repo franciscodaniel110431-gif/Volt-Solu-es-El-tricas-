@@ -25,6 +25,7 @@ footer{text-align:center;padding:25px;color:#aaa}
 </style>
 </head>
 <body>
+
 <header>
 <div class="logo">⚡ VOLT</div>
 <p>SOLUÇÕES ELÉTRICAS</p>
@@ -49,6 +50,7 @@ footer{text-align:center;padding:25px;color:#aaa}
 <span id="usuarioAtual"></span>
 <button type="button" onclick="sair()" style="float:right;background:#64748b;color:white">Sair</button>
 </div>
+
 <div class="menu">
 <button type="button" onclick="abrir('clientes')">👥<br>CLIENTES</button>
 <button type="button" onclick="abrir('servicos')">🔧<br>SERVIÇOS</button>
@@ -116,14 +118,17 @@ footer{text-align:center;padding:25px;color:#aaa}
 <p>VOLT Soluções Elétricas © 2026</p>
 <button type="button" class="back" onclick="inicio()">Voltar</button>
 </section>
+
 </main>
 
 <footer>⚡ VOLT Soluções Elétricas</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 const URL_SUPABASE='https://znulwidepkvxtspfwpaz.supabase.co';
 const CHAVE_SUPABASE='sb_publishable_GjQLndpju28ejphZsFKPDQ_5sxEHfuV';
+
 let banco=null;
 let usuario=null;
 
@@ -136,15 +141,21 @@ function iniciarSistema(){
   mensagem('Erro ao carregar o sistema. Verifique sua conexão e recarregue a página.');
   return;
  }
+
  banco=window.supabase.createClient(URL_SUPABASE,CHAVE_SUPABASE);
  mensagem('Sistema pronto. Entre ou crie sua conta.');
+
  banco.auth.getSession().then(({data,error})=>{
-  if(error){mensagem('Erro: '+error.message);return;}
+  if(error){
+   mensagem('Erro: '+error.message);
+   return;
+  }
   if(data.session){
    usuario=data.session.user;
    mostrarApp();
   }
  });
+
  banco.auth.onAuthStateChange((evento,sessao)=>{
   if(sessao && sessao.user){
    usuario=sessao.user;
@@ -154,36 +165,82 @@ function iniciarSistema(){
 }
 
 async function entrar(){
- if(!banco){mensagem('Sistema ainda carregando. Aguarde um instante.');return;}
+ if(!banco){
+  mensagem('Sistema ainda carregando. Aguarde um instante.');
+  return;
+ }
+
  const email=document.getElementById('loginEmail').value.trim();
  const senha=document.getElementById('loginSenha').value;
- if(!email || !senha){mensagem('Informe e-mail e senha.');return;}
+
+ if(!email || !senha){
+  mensagem('Informe e-mail e senha.');
+  return;
+ }
+
  mensagem('Verificando acesso...');
+
  try{
-  const {data,error}=await banco.auth.signInWithPassword({email,password:senha});
-  if(error){mensagem('Erro ao entrar: '+error.message);return;}
+  const {data,error}=await banco.auth.signInWithPassword({
+   email,
+   password:senha
+  });
+
+  if(error){
+   mensagem('Erro ao entrar: '+error.message);
+   return;
+  }
+
   usuario=data.user;
   mostrarApp();
- }catch(e){mensagem('Erro: '+e.message);}
+
+ }catch(e){
+  mensagem('Erro: '+e.message);
+ }
 }
 
 async function cadastrarConta(){
- if(!banco){mensagem('Sistema ainda carregando. Aguarde um instante.');return;}
+ if(!banco){
+  mensagem('Sistema ainda carregando. Aguarde um instante.');
+  return;
+ }
+
  const email=document.getElementById('loginEmail').value.trim();
  const senha=document.getElementById('loginSenha').value;
- if(!email || !senha){mensagem('Informe e-mail e senha.');return;}
- if(senha.length<6){mensagem('A senha precisa ter pelo menos 6 caracteres.');return;}
+
+ if(!email || !senha){
+  mensagem('Informe e-mail e senha.');
+  return;
+ }
+
+ if(senha.length<6){
+  mensagem('A senha precisa ter pelo menos 6 caracteres.');
+  return;
+ }
+
  mensagem('Criando sua conta...');
+
  try{
-  const {data,error}=await banco.auth.signUp({email,password:senha});
-  if(error){mensagem('Erro ao criar conta: '+error.message);return;}
+  const {data,error}=await banco.auth.signUp({
+   email,
+   password:senha
+  });
+
+  if(error){
+   mensagem('Erro ao criar conta: '+error.message);
+   return;
+  }
+
   if(data.session){
    usuario=data.user;
    mostrarApp();
   }else{
    mensagem('Conta criada! Confira seu e-mail para confirmar o cadastro.');
   }
- }catch(e){mensagem('Erro: '+e.message);}
+
+ }catch(e){
+  mensagem('Erro: '+e.message);
+ }
 }
 
 function mostrarApp(){
@@ -195,8 +252,14 @@ function mostrarApp(){
 
 async function sair(){
  if(!banco)return;
+
  const {error}=await banco.auth.signOut();
- if(error){alert(error.message);return;}
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
  usuario=null;
  document.getElementById('areaApp').classList.add('hidden');
  document.getElementById('autenticacao').classList.remove('hidden');
@@ -206,6 +269,7 @@ async function sair(){
 function abrir(id){
  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
  document.getElementById(id).classList.add('active');
+
  if(id==='clientes')carregarClientes();
  if(id==='servicos')mostrar('servicos','lservicos');
  if(id==='materiais')mostrar('materiais','lmateriais');
@@ -217,51 +281,134 @@ function inicio(){
 }
 
 function escapar(v){
- return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ return String(v??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;',
+  '<':'&lt;',
+  '>':'&gt;',
+  '"':'&quot;',
+  "'":'&#39;'
+ }[c]));
 }
 
+/* CADASTRO DE CLIENTES CORRIGIDO */
+
 async function salvarCliente(){
- if(!usuario){alert('Entre na sua conta primeiro.');return;}
+ if(!usuario){
+  alert('Entre na sua conta primeiro.');
+  return;
+ }
+
  const nome=document.getElementById('cnome').value.trim();
  const telefone=document.getElementById('ctel').value.trim();
  const endereco=document.getElementById('cend').value.trim();
  const email=document.getElementById('cemail').value.trim();
- if(!nome||!telefone||!endereco){alert('Preencha nome, telefone e endereço.');return;}
- const cliente={user_id:usuario.id,nome,telefone,email:email||null,'endereço':endereco};
- const {error}=await banco.from('clientes').insert([cliente]);
- if(error){alert('Erro ao salvar: '+error.message);return;}
- alert('Cliente salvo com sucesso!');
- ['cnome','ctel','cend','cemail'].forEach(id=>document.getElementById(id).value='');
- carregarClientes();
+
+ if(!nome || !telefone || !endereco){
+  alert('Preencha nome, telefone e endereço.');
+  return;
+ }
+
+ const cliente={
+  user_id:usuario.id,
+  nome:nome,
+  telefone:telefone,
+  email:email || null,
+  endereco:endereco
+ };
+
+ try{
+  const {error}=await banco.from('clientes').insert([cliente]);
+
+  if(error){
+   alert('Erro ao salvar: '+error.message);
+   return;
+  }
+
+  alert('Cliente salvo com sucesso!');
+
+  ['cnome','ctel','cend','cemail'].forEach(id=>{
+   document.getElementById(id).value='';
+  });
+
+  carregarClientes();
+
+ }catch(e){
+  alert('Erro inesperado ao salvar: '+e.message);
+ }
 }
+
+/* CONSULTA DE CLIENTES CORRIGIDA */
 
 async function carregarClientes(){
  if(!usuario)return;
+
  const lista=document.getElementById('lclientes');
  lista.textContent='Carregando clientes...';
- const {data,error}=await banco.from('clientes').select('id,nome,telefone,email,endereço').order('id',{ascending:false});
- if(error){lista.textContent='Erro: '+error.message;return;}
- if(!data.length){lista.textContent='Nenhum cliente cadastrado.';return;}
- lista.innerHTML=data.map(c=>'<div class="item"><b>'+escapar(c.nome)+'</b><br>Telefone: '+escapar(c.telefone)+'<br>E-mail: '+escapar(c.email||'Não informado')+'<br>Endereço: '+escapar(c['endereço'])+'</div>').join('');
+
+ try{
+  const {data,error}=await banco
+   .from('clientes')
+   .select('id,nome,telefone,email,endereco')
+   .order('id',{ascending:false});
+
+  if(error){
+   lista.textContent='Erro: '+error.message;
+   return;
+  }
+
+  if(!data || !data.length){
+   lista.textContent='Nenhum cliente cadastrado.';
+   return;
+  }
+
+  lista.innerHTML=data.map(c=>
+   '<div class="item">'+
+   '<b>'+escapar(c.nome)+'</b><br>'+
+   'Telefone: '+escapar(c.telefone)+'<br>'+
+   'E-mail: '+escapar(c.email||'Não informado')+'<br>'+
+   'Endereço: '+escapar(c.endereco)+
+   '</div>'
+  ).join('');
+
+ }catch(e){
+  lista.textContent='Erro ao carregar clientes: '+e.message;
+ }
 }
 
-function ler(tipo){return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');}
-function gravar(tipo,dados){localStorage.setItem('volt_'+tipo,JSON.stringify(dados));}
+/* SERVIÇOS E MATERIAIS */
+
+function ler(tipo){
+ return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');
+}
+
+function gravar(tipo,dados){
+ localStorage.setItem('volt_'+tipo,JSON.stringify(dados));
+}
 
 function salvar(tipo,ids){
  const valores=ids.map(id=>document.getElementById(id).value.trim());
- if(valores.some(v=>!v)){alert('Preencha todos os campos.');return;}
+
+ if(valores.some(v=>!v)){
+  alert('Preencha todos os campos.');
+  return;
+ }
+
  const lista=ler(tipo);
  lista.push(valores);
  gravar(tipo,lista);
+
  ids.forEach(id=>document.getElementById(id).value='');
+
  alert('Cadastro salvo neste aparelho.');
  atualizar();
 }
 
 function mostrar(tipo,id){
  const lista=ler(tipo);
- document.getElementById(id).innerHTML=lista.map(item=>'<div class="item">'+item.map(escapar).join(' — ')+'</div>').join('');
+
+ document.getElementById(id).innerHTML=lista.map(item=>
+  '<div class="item">'+item.map(escapar).join(' — ')+'</div>'
+ ).join('');
 }
 
 function atualizar(){
@@ -270,25 +417,56 @@ function atualizar(){
  mostrar('orcamentos','lorcamentos');
 }
 
+/* ORÇAMENTOS */
+
 function orcamento(){
  const cliente=document.getElementById('ocliente').value.trim();
  const descricao=document.getElementById('odescricao').value.trim();
+
  const mao=Number(document.getElementById('omao').value)||0;
  const material=Number(document.getElementById('omaterial').value)||0;
  const deslocamento=Number(document.getElementById('odeslocamento').value)||0;
  const desconto=Number(document.getElementById('odesconto').value)||0;
- if(!cliente||!descricao){alert('Informe o cliente e o serviço.');return;}
+
+ if(!cliente || !descricao){
+  alert('Informe o cliente e o serviço.');
+  return;
+ }
+
  const total=mao+material+deslocamento-desconto;
- if(total<0){alert('Desconto maior que o subtotal.');return;}
+
+ if(total<0){
+  alert('Desconto maior que o subtotal.');
+  return;
+ }
+
  const lista=ler('orcamentos');
- lista.push([cliente,descricao,mao,material,deslocamento,desconto,total]);
+
+ lista.push([
+  cliente,
+  descricao,
+  mao,
+  material,
+  deslocamento,
+  desconto,
+  total
+ ]);
+
  gravar('orcamentos',lista);
- document.getElementById('resultado').innerHTML='<div class="item"><h2>Total: R$ '+total.toFixed(2).replace('.',',')+'</h2>Orçamento salvo neste aparelho.</div>';
- ['ocliente','odescricao','omao','omaterial','odeslocamento','odesconto'].forEach(id=>document.getElementById(id).value='');
+
+ document.getElementById('resultado').innerHTML=
+  '<div class="item"><h2>Total: R$ '+
+  total.toFixed(2).replace('.',',')+
+  '</h2>Orçamento salvo neste aparelho.</div>';
+
+ ['ocliente','odescricao','omao','omaterial','odeslocamento','odesconto']
+ .forEach(id=>document.getElementById(id).value='');
+
  atualizar();
 }
 
 window.addEventListener('load',iniciarSistema);
 </script>
+
 </body>
 </html>
