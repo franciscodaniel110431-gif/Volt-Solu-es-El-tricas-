@@ -74,9 +74,10 @@ footer{text-align:center;padding:25px;color:#aaa}
 
 <section id="servicos">
 <h2>Cadastro de serviços</h2>
+<p>Cadastre serviços com preços estimados, sujeitos à confirmação.</p>
 <input id="snome" placeholder="Nome do serviço">
-<input id="spreco" type="number" step="0.01" placeholder="Preço estimado R$">
-<button type="button" onclick="salvar('servicos',['snome','spreco'])">Salvar serviço</button>
+<input id="spreco" type="number" min="0" step="0.01" placeholder="Preço estimado R$">
+<button type="button" onclick="salvarServico()">Salvar serviço</button>
 <div id="lservicos"></div>
 <button type="button" class="back" onclick="inicio()">Voltar</button>
 </section>
@@ -271,7 +272,7 @@ function abrir(id){
  document.getElementById(id).classList.add('active');
 
  if(id==='clientes')carregarClientes();
- if(id==='servicos')mostrar('servicos','lservicos');
+ if(id==='servicos')carregarServicos();
  if(id==='materiais')mostrar('materiais','lmateriais');
  if(id==='orcamentos')mostrar('orcamentos','lorcamentos');
 }
@@ -290,7 +291,7 @@ function escapar(v){
  }[c]));
 }
 
-/* CADASTRO DE CLIENTES CORRIGIDO */
+/* CADASTRO DE CLIENTES */
 
 async function salvarCliente(){
  if(!usuario){
@@ -337,7 +338,7 @@ async function salvarCliente(){
  }
 }
 
-/* CONSULTA DE CLIENTES CORRIGIDA */
+/* CONSULTA DE CLIENTES */
 
 async function carregarClientes(){
  if(!usuario)return;
@@ -375,7 +376,90 @@ async function carregarClientes(){
  }
 }
 
-/* SERVIÇOS E MATERIAIS */
+/* SERVIÇOS INTEGRADOS AO SUPABASE */
+
+async function salvarServico(){
+ if(!usuario){
+  alert('Entre na sua conta primeiro.');
+  return;
+ }
+
+ const nome=document.getElementById('snome').value.trim();
+ const campoPreco=document.getElementById('spreco').value;
+ const preco=Number(campoPreco);
+
+ if(!nome || campoPreco==='' || !Number.isFinite(preco) || preco<0){
+  alert('Informe o nome e um preço válido.');
+  return;
+ }
+
+ const servico={
+  user_id:usuario.id,
+  nome:nome,
+  preço:preco,
+  ativo:true
+ };
+
+ try{
+  const {error}=await banco.from('servicos').insert([servico]);
+
+  if(error){
+   alert('Erro ao salvar serviço: '+error.message);
+   return;
+  }
+
+  alert('Serviço salvo no banco de dados!');
+
+  document.getElementById('snome').value='';
+  document.getElementById('spreco').value='';
+
+  carregarServicos();
+
+ }catch(e){
+  alert('Erro inesperado: '+e.message);
+ }
+}
+
+/* CONSULTAR SERVIÇOS DO SUPABASE */
+
+async function carregarServicos(){
+ if(!usuario)return;
+
+ const lista=document.getElementById('lservicos');
+ lista.textContent='Carregando serviços...';
+
+ try{
+  const {data,error}=await banco
+   .from('servicos')
+   .select('id,nome,preço,ativo')
+   .eq('user_id',usuario.id)
+   .order('id',{ascending:false});
+
+  if(error){
+   lista.textContent='Erro ao carregar serviços: '+error.message;
+   return;
+  }
+
+  if(!data || data.length===0){
+   lista.textContent='Nenhum serviço cadastrado.';
+   return;
+  }
+
+  lista.innerHTML=data.map(s=>
+   '<div class="item">'+
+   '<b>'+escapar(s.nome)+'</b><br>'+
+   'Preço estimado: R$ '+
+   Number(s.preço).toFixed(2).replace('.',',')+
+   '<br>Status: '+(s.ativo?'Ativo':'Inativo')+
+   '</div>'
+  ).join('');
+
+ }catch(e){
+  lista.textContent='Erro ao carregar serviços: '+e.message;
+ }
+}
+
+/* MATERIAIS E ORÇAMENTOS - MANTIDOS NO APARELHO */
 
 function ler(tipo){
  return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');
@@ -412,7 +496,6 @@ function mostrar(tipo,id){
 }
 
 function atualizar(){
- mostrar('servicos','lservicos');
  mostrar('materiais','lmateriais');
  mostrar('orcamentos','lorcamentos');
 }
