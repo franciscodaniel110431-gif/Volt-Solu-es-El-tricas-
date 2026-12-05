@@ -1,0 +1,376 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOLT Soluções Elétricas</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif}
+header{background:#192941;padding:24px;text-align:center;border-bottom:4px solid #f5b400}
+.logo{font-size:34px;font-weight:bold;color:#f5b400}
+main{max-width:700px;margin:auto;padding:16px}
+h2{color:#f5b400}
+button{border:0;border-radius:9px;padding:14px;background:#f5b400;color:#172033;font-weight:bold;font-size:15px;cursor:pointer;margin:4px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.menu button{min-height:85px}
+section{display:none;background:#1b2b43;padding:16px;margin-top:18px;border-radius:12px}
+section.active{display:block}
+input{width:100%;padding:13px;margin:7px 0 14px;border:0;border-radius:7px;font-size:16px}
+.item,.status{background:#30415a;padding:12px;margin:8px 0;border-radius:8px;overflow-wrap:anywhere}
+.back{background:#64748b;color:white}
+.hidden{display:none}
+footer{text-align:center;padding:25px;color:#aaa}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">⚡ VOLT</div>
+<p>SOLUÇÕES ELÉTRICAS</p>
+<p>Seu projeto, nossa energia!</p>
+</header>
+
+<main>
+<h2>Painel principal</h2>
+<div id="autenticacao" class="status">
+<h2>Acesso ao VOLT</h2>
+<p>Entre com sua conta ou crie uma conta.</p>
+<input id="loginEmail" type="email" placeholder="Seu e-mail">
+<input id="loginSenha" type="password" placeholder="Sua senha">
+<button type="button" onclick="entrar()">Entrar</button>
+<button type="button" onclick="cadastrarConta()" style="background:#64748b;color:white">Criar conta</button>
+<p id="mensagemLogin">Carregando sistema...</p>
+</div>
+
+<div id="areaApp" class="hidden">
+<div class="status">
+<span id="usuarioAtual"></span>
+<button type="button" onclick="sair()" style="float:right;background:#64748b;color:white">Sair</button>
+</div>
+<div class="menu">
+<button type="button" onclick="abrir('clientes')">👥<br>CLIENTES</button>
+<button type="button" onclick="abrir('servicos')">🔧<br>SERVIÇOS</button>
+<button type="button" onclick="abrir('orcamentos')">📋<br>ORÇAMENTOS</button>
+<button type="button" onclick="abrir('materiais')">📦<br>MATERIAIS</button>
+<button type="button" onclick="abrir('pedidos')">📝<br>PEDIDOS</button>
+<button type="button" onclick="abrir('admin')">⚙️<br>ADMINISTRAÇÃO</button>
+</div>
+</div>
+
+<section id="clientes">
+<h2>Cadastro de clientes</h2>
+<input id="cnome" placeholder="Nome do cliente">
+<input id="ctel" type="tel" placeholder="Telefone">
+<input id="cend" placeholder="Endereço">
+<input id="cemail" type="email" placeholder="E-mail do cliente (opcional)">
+<button type="button" onclick="salvarCliente()">Salvar cliente</button>
+<div id="lclientes"></div>
+<button type="button" class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="servicos">
+<h2>Cadastro de serviços</h2>
+<p>Preços estimados, sujeitos à confirmação.</p>
+<input id="snome" placeholder="Nome do serviço">
+<input id="spreco" type="number" min="0" step="0.01" placeholder="Preço estimado R$">
+<button type="button" onclick="salvarServico()">Salvar serviço</button>
+<div id="lservicos"></div>
+<button type="button" class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="orcamentos">
+<h2>Novo orçamento</h2>
+<input id="ocliente" placeholder="Nome do cliente">
+<input id="odescricao" placeholder="Descrição do serviço">
+<input id="omao" type="number" step="0.01" placeholder="Mão de obra R$">
+<input id="omaterial" type="number" step="0.01" placeholder="Materiais R$">
+<input id="odeslocamento" type="number" step="0.01" placeholder="Deslocamento R$">
+<input id="odesconto" type="number" step="0.01" placeholder="Desconto R$">
+<button type="button" onclick="orcamento()">Calcular orçamento</button>
+<div id="resultado"></div>
+<div id="lorcamentos"></div>
+<button type="button" class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="materiais">
+<h2>Cadastro de materiais</h2>
+<input id="mnome" placeholder="Nome do material">
+<input id="mpreco" type="number" step="0.01" placeholder="Preço R$">
+<input id="mestoque" type="number" placeholder="Quantidade">
+<button type="button" onclick="salvar('materiais',['mnome','mpreco','mestoque'])">Salvar material</button>
+<div id="lmateriais"></div>
+<button type="button" class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="pedidos">
+<h2>Pedidos de serviços</h2>
+<p>A área de pedidos ainda precisa ser integrada ao banco de dados.</p>
+<button type="button" class="back" onclick="inicio()">Voltar</button>
+</section>
+
+<section id="admin">
+<h2>Administração VOLT</h2>
+<p>Gerenciamento do aplicativo.</p>
+<p>Preços estimados, sujeitos à confirmação.</p>
+<p>VOLT Soluções Elétricas © 2026</p>
+<button type="button" class="back" onclick="inicio()">Voltar</button>
+</section>
+</main>
+
+<footer>⚡ VOLT Soluções Elétricas</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const URL_SUPABASE='https://znulwidepkvxtspfwpaz.supabase.co';
+const CHAVE_SUPABASE='sb_publishable_GjQLndpju28ejphZsFKPDQ_5sxEHfuV';
+
+let banco=null;
+let usuario=null;
+
+function mensagem(t){
+ document.getElementById('mensagemLogin').textContent=t;
+}
+
+function iniciarSistema(){
+ if(!window.supabase || !window.supabase.createClient){
+  mensagem('Erro ao carregar o sistema. Verifique sua conexão.');
+  return;
+ }
+ banco=window.supabase.createClient(URL_SUPABASE,CHAVE_SUPABASE);
+ mensagem('Sistema pronto. Entre ou crie sua conta.');
+
+ banco.auth.getSession().then(({data,error})=>{
+  if(error){mensagem('Erro: '+error.message);return;}
+  if(data.session){usuario=data.session.user;mostrarApp();}
+ });
+
+ banco.auth.onAuthStateChange((evento,sessao)=>{
+  if(sessao && sessao.user){
+   usuario=sessao.user;
+   mostrarApp();
+  }
+ });
+}
+
+async function entrar(){
+ if(!banco){mensagem('Sistema ainda carregando.');return;}
+ const email=document.getElementById('loginEmail').value.trim();
+ const senha=document.getElementById('loginSenha').value;
+ if(!email || !senha){mensagem('Informe e-mail e senha.');return;}
+ mensagem('Verificando acesso...');
+ try{
+  const {data,error}=await banco.auth.signInWithPassword({email,password:senha});
+  if(error){mensagem('Erro ao entrar: '+error.message);return;}
+  usuario=data.user;
+  mostrarApp();
+ }catch(e){mensagem('Erro: '+e.message);}
+}
+
+async function cadastrarConta(){
+ if(!banco){mensagem('Sistema ainda carregando.');return;}
+ const email=document.getElementById('loginEmail').value.trim();
+ const senha=document.getElementById('loginSenha').value;
+ if(!email || !senha){mensagem('Informe e-mail e senha.');return;}
+ if(senha.length<6){mensagem('A senha precisa ter pelo menos 6 caracteres.');return;}
+ mensagem('Criando sua conta...');
+ try{
+  const {data,error}=await banco.auth.signUp({email,password:senha});
+  if(error){mensagem('Erro ao criar conta: '+error.message);return;}
+  if(data.session){usuario=data.user;mostrarApp();}
+  else{mensagem('Conta criada! Confira seu e-mail para confirmar o cadastro.');}
+ }catch(e){mensagem('Erro: '+e.message);}
+}
+
+function mostrarApp(){
+ document.getElementById('autenticacao').classList.add('hidden');
+ document.getElementById('areaApp').classList.remove('hidden');
+ document.getElementById('usuarioAtual').textContent='Conectado: '+usuario.email;
+ inicio();
+}
+
+async function sair(){
+ if(!banco)return;
+ const {error}=await banco.auth.signOut();
+ if(error){alert(error.message);return;}
+ usuario=null;
+ document.getElementById('areaApp').classList.add('hidden');
+ document.getElementById('autenticacao').classList.remove('hidden');
+ inicio();
+}
+
+function abrir(id){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ if(id==='clientes')carregarClientes();
+ if(id==='servicos')carregarServicos();
+ if(id==='materiais')mostrar('materiais','lmateriais');
+ if(id==='orcamentos')mostrar('orcamentos','lorcamentos');
+}
+
+function inicio(){
+ document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+}
+
+function escapar(v){
+ return String(v??'').replace(/[&<>"']/g,c=>({
+  '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+ }[c]));
+}
+
+/* CLIENTES */
+async function salvarCliente(){
+ if(!usuario){alert('Entre na sua conta primeiro.');return;}
+ const nome=document.getElementById('cnome').value.trim();
+ const telefone=document.getElementById('ctel').value.trim();
+ const endereco=document.getElementById('cend').value.trim();
+ const email=document.getElementById('cemail').value.trim();
+
+ if(!nome || !telefone || !endereco){
+  alert('Preencha nome, telefone e endereço.');return;
+ }
+
+ const cliente={
+  user_id:usuario.id,nome,telefone,
+  email:email||null,endereco
+ };
+
+ try{
+  const {error}=await banco.from('clientes').insert([cliente]);
+  if(error){alert('Erro ao salvar: '+error.message);return;}
+  alert('Cliente salvo com sucesso!');
+  ['cnome','ctel','cend','cemail'].forEach(id=>document.getElementById(id).value='');
+  carregarClientes();
+ }catch(e){alert('Erro inesperado ao salvar: '+e.message);}
+}
+
+async function carregarClientes(){
+ if(!usuario)return;
+ const lista=document.getElementById('lclientes');
+ lista.textContent='Carregando clientes...';
+ try{
+  const {data,error}=await banco.from('clientes')
+   .select('id,nome,telefone,email,endereco')
+   .order('id',{ascending:false});
+  if(error){lista.textContent='Erro: '+error.message;return;}
+  if(!data || !data.length){lista.textContent='Nenhum cliente cadastrado.';return;}
+  lista.innerHTML=data.map(c=>
+   '<div class="item"><b>'+escapar(c.nome)+'</b><br>'+
+   'Telefone: '+escapar(c.telefone)+'<br>'+
+   'E-mail: '+escapar(c.email||'Não informado')+'<br>'+
+   'Endereço: '+escapar(c.endereco)+'</div>'
+  ).join('');
+ }catch(e){lista.textContent='Erro ao carregar clientes: '+e.message;}
+}
+
+/* SERVIÇOS - COLUNA preco */
+async function salvarServico(){
+ if(!usuario){alert('Entre na sua conta primeiro.');return;}
+ const nome=document.getElementById('snome').value.trim();
+ const campoPreco=document.getElementById('spreco').value;
+ const preco=Number(campoPreco);
+
+ if(!nome || campoPreco==='' || !Number.isFinite(preco) || preco<0){
+  alert('Informe o nome e um preço válido.');return;
+ }
+
+ const servico={
+  user_id:usuario.id,
+  nome:nome,
+  preco:preco,
+  ativo:true
+ };
+
+ try{
+  const {error}=await banco.from('servicos').insert([servico]);
+  if(error){alert('Erro ao salvar serviço: '+error.message);return;}
+  alert('Serviço salvo no banco de dados!');
+  document.getElementById('snome').value='';
+  document.getElementById('spreco').value='';
+  carregarServicos();
+ }catch(e){alert('Erro inesperado: '+e.message);}
+}
+
+async function carregarServicos(){
+ if(!usuario)return;
+ const lista=document.getElementById('lservicos');
+ lista.textContent='Carregando serviços...';
+
+ try{
+  const {data,error}=await banco.from('servicos')
+   .select('id,nome,preco,ativo')
+   .eq('user_id',usuario.id)
+   .order('id',{ascending:false});
+
+  if(error){lista.textContent='Erro ao carregar serviços: '+error.message;return;}
+  if(!data || data.length===0){lista.textContent='Nenhum serviço cadastrado.';return;}
+
+  lista.innerHTML=data.map(s=>
+   '<div class="item"><b>'+escapar(s.nome)+'</b><br>'+
+   'Preço estimado: R$ '+
+   Number(s.preco).toFixed(2).replace('.',',')+
+   '<br>Status: '+(s.ativo?'Ativo':'Inativo')+'</div>'
+  ).join('');
+ }catch(e){lista.textContent='Erro ao carregar serviços: '+e.message;}
+}
+
+/* MATERIAIS E ORÇAMENTOS - ARMAZENAMENTO LOCAL */
+function ler(tipo){
+ try{return JSON.parse(localStorage.getItem('volt_'+tipo)||'[]');}
+ catch(e){return [];}
+}
+function gravar(tipo,dados){
+ localStorage.setItem('volt_'+tipo,JSON.stringify(dados));
+}
+function salvar(tipo,ids){
+ const valores=ids.map(id=>document.getElementById(id).value.trim());
+ if(valores.some(v=>!v)){alert('Preencha todos os campos.');return;}
+ const lista=ler(tipo);
+ lista.push(valores);
+ gravar(tipo,lista);
+ ids.forEach(id=>document.getElementById(id).value='');
+ alert('Cadastro salvo neste aparelho.');
+ atualizar();
+}
+function mostrar(tipo,id){
+ const lista=ler(tipo);
+ document.getElementById(id).innerHTML=lista.map(item=>
+  '<div class="item">'+item.map(escapar).join(' — ')+'</div>'
+ ).join('');
+}
+function atualizar(){
+ mostrar('materiais','lmateriais');
+ mostrar('orcamentos','lorcamentos');
+}
+
+/* ORÇAMENTOS */
+function orcamento(){
+ const cliente=document.getElementById('ocliente').value.trim();
+ const descricao=document.getElementById('odescricao').value.trim();
+ const mao=Number(document.getElementById('omao').value)||0;
+ const material=Number(document.getElementById('omaterial').value)||0;
+ const deslocamento=Number(document.getElementById('odeslocamento').value)||0;
+ const desconto=Number(document.getElementById('odesconto').value)||0;
+
+ if(!cliente || !descricao){alert('Informe o cliente e o serviço.');return;}
+ const total=mao+material+deslocamento-desconto;
+ if(total<0){alert('Desconto maior que o subtotal.');return;}
+
+ const lista=ler('orcamentos');
+ lista.push([cliente,descricao,mao,material,deslocamento,desconto,total]);
+ gravar('orcamentos',lista);
+
+ document.getElementById('resultado').innerHTML=
+  '<div class="item"><h2>Total: R$ '+
+  total.toFixed(2).replace('.',',')+
+  '</h2>Orçamento salvo neste aparelho.</div>';
+
+ ['ocliente','odescricao','omao','omaterial','odeslocamento','odesconto']
+ .forEach(id=>document.getElementById(id).value='');
+ atualizar();
+}
+
+window.addEventListener('load',iniciarSistema);
+</script>
+</body>
+</html>
